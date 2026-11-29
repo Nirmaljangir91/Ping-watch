@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
-const { trim } = require("zod");
-
+const bcrypt = require('bcryptjs')
 const UserSchema = new mongoose.Schema(
   {
     name: {
@@ -53,7 +52,7 @@ UserSchema.pre(`save`, async function () {
 });
 
 UserSchema.methods.comparePassword = async function (userPassword) {
-  return await bcrypt.Schema(userPassword, this.password)
-}
+  return await bcrypt.compare(userPassword, this.password);
+};
 
 module.exports = mongoose.model("User", UserSchema);
