@@ -25,7 +25,7 @@ app.get('/', (req, res) => {
     res.send('Hello World!');
 });
 
-app.use('/api', userRoutes);
+app.use('/api/auth', userRoutes);
 
 // Error handling
 // app.use(notfoundMiddleware);
