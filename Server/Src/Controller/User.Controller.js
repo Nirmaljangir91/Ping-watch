@@ -33,7 +33,7 @@ exports.loginUser = asyncHandler(async (req, res) => {
 
   const isPasswordValid = await user.comparePassword(password, user.password);
 
-  if (!isPasswordValid) return new ApiError(401, "Invalid email or password");
+  if (!isPasswordValid) throw new ApiError(401, "Invalid email or password");
 
   // Prepare user response
   const loggedInUser = await User.findById(user._id).select("-password");
@@ -58,11 +58,11 @@ exports.loginUser = asyncHandler(async (req, res) => {
   );
 });
 
-//Referesh Token Rotation
-exports.refresh = async (req, res) => {
+//Refresh Token Rotation
+exports.refresh = asyncHandler(async (req, res) => {
   const oldToken = req.cookies?.refreshToken;
 
-  if (!oldToken) throw new ApiError(404, "Refresh token not found");
+  if (!oldToken) throw new ApiError(401, "Refresh token not found");
 
   const oldHash = hashRefreshToken(oldToken);
 
@@ -78,7 +78,7 @@ exports.refresh = async (req, res) => {
       $set: { refreshTokenHash: newHash },
     },
     {
-      new: true,
+      returnDocument: "after",
     },
   );
 
@@ -93,7 +93,7 @@ exports.refresh = async (req, res) => {
 
   const accessToken = generateAccessToken(user._id);
 
-  res.cookie("refreshToken", newToken, refreshCookieOptions);
+  res.cookie("refreshToken", newToken, refereshCookieOpetions);
 
   return res.status(200).json(
     new ApiResponse(200, "Token refreshed successfully", {
@@ -102,16 +102,14 @@ exports.refresh = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
-
         role: user.role,
       },
     }),
   );
-};
+});
 
 // Logout user
-
-exports.logout = async (req, res) => {
+exports.logout = asyncHandler(async (req, res) => {
   const token = req.cookies?.refreshToken;
 
   if (token) {
@@ -121,20 +119,18 @@ exports.logout = async (req, res) => {
     );
   }
 
-    res.clearCookie("refreshToken", {
-        ...refereshCookieOpetions,
-        maxAge: undefined,
-    });
+  res.clearCookie("refreshToken", {
+    ...refereshCookieOpetions,
+    maxAge: undefined,
+  });
 
   return res.status(200).json(new ApiResponse(200, "User logged out successfully"));
-
-};
-
+});
 
 // Get current user me
-exports.me = async (req, res) => {
-    const user = await User.findById(req.user.userId);
-    if (!user) throw new ApiError(404, "User not found");
+exports.me = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user.userId);
+  if (!user) throw new ApiError(404, "User not found");
 
-    return res.status(200).json(new ApiResponse(200, "User retrieved successfully", user));
-};
+  return res.status(200).json(new ApiResponse(200, "User retrieved successfully", user));
+});

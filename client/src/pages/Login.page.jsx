@@ -57,7 +57,7 @@ const Login = () => {
             <AlertCircle size={17} className="mt-0.5 shrink-0" />
 
             <div className="flex-1">
-              <p className="text-xs font-semibold">Invalid credentials</p>
+              <p className="text-xs font-semibold">Sign in failed</p>
               <p className="mt-1 text-[11px] leading-5">{error}</p>
             </div>
 

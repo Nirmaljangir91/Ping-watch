@@ -35,6 +35,28 @@ export const clearAccessToken = () => {
   accessToken = null;
 };
 
+export const refreshAccessToken = () => {
+  if (!refreshPromise) {
+    refreshPromise = refreshClient
+      .post("/refresh")
+      .then((response) => {
+        const newToken = response.data?.data?.accessToken;
+
+        if (!newToken) {
+          throw new Error("Access token missing in refresh response");
+        }
+
+        setAccessToken(newToken);
+        return response.data?.data;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+};
+
 // Request interceptor
 api.interceptors.request.use(
   (config) => {
@@ -58,9 +80,9 @@ api.interceptors.response.use(
       error.response?.status !== 401 ||
       !originalRequest ||
       originalRequest._retry ||
-      originalRequest.url?.includes("/user/refresh") ||
-      originalRequest.url?.includes("/user/log") ||
-      originalRequest.url?.includes("/user/reg")
+      originalRequest.url?.includes("/refresh") ||
+      originalRequest.url?.includes("/log") ||
+      originalRequest.url?.includes("/reg")
     ) {
       return Promise.reject(error);
     }
@@ -69,25 +91,8 @@ api.interceptors.response.use(
 
     try {
       // Share one refresh request between simultaneous 401s.
-      if (!refreshPromise) {
-        refreshPromise = refreshClient
-          .post("/user/refresh")
-          .then((response) => {
-            const newToken = response.data?.data?.accessToken;
-
-            if (!newToken) {
-              throw new Error("Access token missing in refresh response");
-            }
-
-            setAccessToken(newToken);
-            return newToken;
-          })
-          .finally(() => {
-            refreshPromise = null;
-          });
-      }
-
-      const newToken = await refreshPromise;
+      const data = await refreshAccessToken();
+      const newToken = data.accessToken;
 
       originalRequest.headers.Authorization = `Bearer ${newToken}`;
 

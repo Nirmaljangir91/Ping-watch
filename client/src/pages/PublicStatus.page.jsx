@@ -1,0 +1,304 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  AlertTriangle,
+  Bell,
+  CheckCircle2,
+  Clock,
+  Radio,
+  ShieldCheck,
+} from "lucide-react";
+import StatusBadge from "../components/StatusBadge";
+import HeartbeatStrip from "../components/HeartbeatStrip";
+import { fetchPublicStatusPage } from "../api/statusPages.api";
+import {
+  formatDuration,
+  formatRelativeTime,
+  formatUptime,
+} from "../utils/format";
+
+export default function PublicStatusPage() {
+  const { slug } = useParams();
+
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      try {
+        const res = await fetchPublicStatusPage(slug);
+        if (!mounted) return;
+        setData(res);
+        setNotFound(false);
+      } catch {
+        if (mounted) setNotFound(true);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    load();
+    const timer = setInterval(load, 20000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, [slug]);
+
+  const bannerConfig =
+    data?.overallStatus === "down"
+      ? {
+          bg: "bg-[#FEE2E2] border-red-200",
+          text: "text-[#B91C1C]",
+          title: "Service Outage Detected",
+          icon: AlertTriangle,
+        }
+      : data?.overallStatus === "degraded"
+        ? {
+            bg: "bg-[#FEF3C7] border-amber-200",
+            text: "text-[#B45309]",
+            title: "Partial System Degradation",
+            icon: AlertTriangle,
+          }
+        : {
+            bg: "bg-[#DCFCE7] border-emerald-200",
+            text: "text-[#15803D]",
+            title: "All Systems Operational",
+            icon: CheckCircle2,
+          };
+
+  const BannerIcon = bannerConfig.icon;
+
+  return (
+    <div className="min-h-screen bg-[#f8f9ff] text-[#0b1c30]">
+      {/* Public Top Navigation */}
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#4F46E5] text-white">
+              <Radio size={17} />
+            </div>
+            <span className="text-sm font-semibold text-slate-900">
+              PingWatch
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled
+              title="Post-launch: Email & Webhook subscriptions"
+              className="hidden cursor-not-allowed items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-400 sm:inline-flex"
+            >
+              <Bell size={13} />
+              Subscribe to Updates
+            </button>
+            <Link
+              to="/login"
+              className="rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Login
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+        {loading ? (
+          <div className="space-y-4">
+            <div className="h-24 animate-pulse rounded-xl bg-white" />
+            <div className="h-64 animate-pulse rounded-xl bg-white" />
+          </div>
+        ) : notFound || !data ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
+            <AlertTriangle size={32} className="mx-auto text-slate-400" />
+            <h1 className="mt-4 text-xl font-semibold text-slate-900">
+              Status Page Not Found
+            </h1>
+            <p className="mt-1.5 text-sm text-slate-500">
+              This status page either does not exist or is currently set to
+              private.
+            </p>
+            <Link
+              to="/"
+              className="mt-5 inline-flex h-9 items-center rounded-lg bg-[#4F46E5] px-4 text-xs font-medium text-white"
+            >
+              Go to PingWatch
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-8">
+            {/* Brand Title */}
+            <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#4F46E5]">
+                  <ShieldCheck size={13} />
+                  Verified by PingWatch
+                </div>
+                <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">
+                  {data.title}
+                </h1>
+                {data.description && (
+                  <p className="mt-1 text-sm text-slate-600">
+                    {data.description}
+                  </p>
+                )}
+              </div>
+              <p className="text-xs text-slate-400">
+                Auto-refreshes every 20s
+              </p>
+            </section>
+
+            {/* Overall Health Banner */}
+            <section
+              className={`flex flex-col justify-between gap-3 rounded-xl border p-5 sm:flex-row sm:items-center ${bannerConfig.bg}`}
+            >
+              <div className="flex items-center gap-3">
+                <BannerIcon size={24} className={bannerConfig.text} />
+                <div>
+                  <h2 className={`text-lg font-semibold ${bannerConfig.text}`}>
+                    {bannerConfig.title}
+                  </h2>
+                  <p className="text-xs text-slate-700">
+                    Tracking {data.monitors?.length || 0} service endpoint
+                    {data.monitors?.length === 1 ? "" : "s"}
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* Services List */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-semibold text-slate-900">
+                  Monitored Services
+                </h2>
+                <span className="text-xs text-slate-500">
+                  Last 24h availability
+                </span>
+              </div>
+
+              {(!data.monitors || data.monitors.length === 0) ? (
+                <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                  No services attached to this status page yet.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {data.monitors.map((m) => (
+                    <div
+                      key={m.id}
+                      className="rounded-xl border border-slate-200 bg-white p-5"
+                    >
+                      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2.5">
+                            <h3 className="truncate text-base font-semibold text-slate-900">
+                              {m.name}
+                            </h3>
+                            <StatusBadge
+                              status={m.status}
+                              isPaused={m.status === "paused"}
+                            />
+                          </div>
+                          <p className="mt-0.5 truncate font-mono text-xs text-slate-400">
+                            {m.url}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-5 text-xs tabular-nums">
+                          <div>
+                            <span className="text-slate-400">24h Uptime: </span>
+                            <span className="font-semibold text-slate-900">
+                              {formatUptime(m.uptime24h)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400">Latency: </span>
+                            <span className="font-semibold text-slate-900">
+                              {m.lastResponseMs != null
+                                ? `${m.lastResponseMs}ms`
+                                : "—"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-4">
+                        <HeartbeatStrip
+                          checks={[...(m.recentChecks || [])].reverse()}
+                          slots={30}
+                          isPaused={m.status === "paused"}
+                          compact
+                        />
+                      </div>
+
+                      <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Recent checks</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock size={11} />
+                          Checked {formatRelativeTime(m.lastCheckedAt)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Recent Incidents */}
+            <section className="rounded-xl border border-slate-200 bg-white p-6">
+              <h2 className="text-base font-semibold text-slate-900">
+                Recent Incident History
+              </h2>
+
+              {(!data.recentIncidents || data.recentIncidents.length === 0) ? (
+                <p className="mt-3 text-sm text-slate-500">
+                  No recent incidents reported.
+                </p>
+              ) : (
+                <div className="mt-4 divide-y divide-slate-100">
+                  {data.recentIncidents.map((inc) => (
+                    <div key={inc.id} className="py-3.5 first:pt-0 last:pb-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-slate-900">
+                            {inc.monitorName}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${
+                              inc.status === "resolved"
+                                ? "bg-[#DCFCE7] text-[#15803D]"
+                                : "bg-[#FEE2E2] text-[#B91C1C]"
+                            }`}
+                          >
+                            {inc.status}
+                          </span>
+                        </div>
+                        <span className="text-xs text-slate-500 tabular-nums">
+                          Duration: {formatDuration(inc.startedAt, inc.resolvedAt)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-600">
+                        {inc.reason || "Service disruption detected"}
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        {new Date(inc.startedAt).toLocaleString()}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Footer */}
+            <footer className="border-t border-slate-200 pt-6 text-center text-xs text-slate-400">
+              Powered by PingWatch • Automated Uptime &amp; Incident Telemetry
+            </footer>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

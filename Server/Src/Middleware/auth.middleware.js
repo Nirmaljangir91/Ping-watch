@@ -15,8 +15,9 @@ exports.auth = (req, res, next) => {
         req.user = {
             userId: decoded.userId,
             role: decoded.role,
-        }
+        };
 
+        return next();
     } catch (error) {
         return next(new ApiError(401, "Invalid token"));
     }

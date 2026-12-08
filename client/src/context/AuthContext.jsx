@@ -1,106 +1,128 @@
-
 import {
   createContext,
   useContext,
   useEffect,
   useState,
   useCallback,
-} from 'react';
+} from "react";
 
 import api, {
   setAccessToken,
   clearAccessToken,
-} from '../api/axios';
+  refreshAccessToken,
+} from "../api/axios";
 
 const AuthContext = createContext(null);
+
+// Deduplicate initial session restore across React StrictMode double-mounts
+// so refresh token rotation only executes once per page load.
+let restoreSessionPromise = null;
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchUser = useCallback(async () => {
-    const response = await api.get('/user/me');
+  const fetchUserData = useCallback(async () => {
+    const response = await api.get("/me");
 
-    const userData = response.data?.data?.user;
+    const userData =
+      response.data?.data?.user ||
+      response.data?.data ||
+      response.data?.user;
 
-    if (!userData) {
-      throw new Error('User data missing');
+    if (!userData || !userData.email) {
+      throw new Error("User data missing");
     }
 
-    setUser(userData);
     return userData;
   }, []);
 
-  // Restore session after browser refresh.
+  // Restore session after browser refresh
   useEffect(() => {
-    const restoreSession = async () => {
-      try {
-        const response = await api.post('/login');
+    let cancelled = false;
 
-        const token = response.data?.data?.accessToken;
+    if (!restoreSessionPromise) {
+      restoreSessionPromise = (async () => {
+        const data = await refreshAccessToken();
+        const userData = data?.user?.email
+          ? data.user
+          : await fetchUserData();
+        return { token: data.accessToken, userData };
+      })();
+    }
 
-        if (!token) {
-          throw new Error('Access token missing');
-        }
-
+    restoreSessionPromise
+      .then(({ token, userData }) => {
+        if (cancelled) return;
         setAccessToken(token);
-        await fetchUser();
-
-      } catch {
+        setUser(userData);
+      })
+      .catch(() => {
+        if (cancelled) return;
         clearAccessToken();
         setUser(null);
-      } finally {
-        setLoading(false);
-      }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
     };
+  }, [fetchUserData]);
 
-    restoreSession();
-  }, [fetchUser]);
-
-  // Handle failed refresh or expired session.
+  // Handle expired sessions
   useEffect(() => {
     const handleSessionExpired = () => {
+      restoreSessionPromise = null;
       clearAccessToken();
       setUser(null);
     };
 
-    window.addEventListener(
-      'auth:session-expired',
-      handleSessionExpired
-    );
+    window.addEventListener("auth:session-expired", handleSessionExpired);
 
     return () => {
-      window.removeEventListener(
-        'auth:session-expired',
-        handleSessionExpired
-      );
+      window.removeEventListener("auth:session-expired", handleSessionExpired);
     };
   }, []);
 
+  // Register user
   const register = async (formData) => {
-    const response = await api.post('/user/reg', formData);
+    const response = await api.post("/reg", formData);
 
     return response.data;
   };
 
+  // Login user
   const login = async (formData) => {
-    const response = await api.post('/user/log', formData);
+    restoreSessionPromise = null;
+    const response = await api.post("/log", formData);
 
-    const token = response.data?.data?.accessToken;
+    const token =
+      response.data?.data?.accessToken || response.data?.accessToken;
 
     if (!token) {
-      throw new Error('Access token missing in login response');
+      throw new Error("Access token missing in login response");
     }
 
     setAccessToken(token);
-    await fetchUser();
+
+    const userData =
+      response.data?.data?.user?.email
+        ? response.data.data.user
+        : await fetchUserData();
+    setUser(userData);
 
     return response.data;
   };
 
+  // Logout user
   const logout = async () => {
+    restoreSessionPromise = null;
     try {
-      await api.post('/user/logout');
+      await api.post("/logout");
     } finally {
       clearAccessToken();
       setUser(null);
@@ -116,20 +138,14 @@ export const AuthProvider = ({ children }) => {
     logout,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error(
-      'useAuth must be used inside AuthProvider'
-    );
+    throw new Error("useAuth must be used inside AuthProvider");
   }
 
   return context;
