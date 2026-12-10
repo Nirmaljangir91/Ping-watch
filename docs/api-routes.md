@@ -18,6 +18,8 @@ All routes marked **Protected** require `Authorization: Bearer <accessToken>` vi
 | POST | `/api/refresh` | Public | Cookie `refreshToken` | Rotate refresh token and issue new access token |
 | POST | `/api/logout` | Public | Cookie `refreshToken` | Revoke refresh token hash and clear cookie |
 | GET | `/api/me` | Protected | `auth` | Fetch logged-in user profile |
+| PUT | `/api/me` | Protected | `auth`, `updateProfileSchema` | Update logged-in user's profile (`name`, `avatar`, `timezone`, `dateFormat`, `language`) |
+| DELETE | `/api/me` | Protected | `auth` | Delete logged-in user and cascade-delete all owned monitors, checks, incidents, and status pages |
 
 ---
 

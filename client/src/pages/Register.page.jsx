@@ -1,7 +1,7 @@
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, UserRound, Mail, ArrowRight } from 'lucide-react';
+import { AlertCircle, UserRound, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext'
 import AuthLayout from '../pages/layout/authlayout';
@@ -20,6 +20,20 @@ const Register = () => {
 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const passwordStrength = useMemo(() => {
+    const pw = formData.password || '';
+    if (!pw) return { score: 0, label: 'Enter a password', color: 'bg-slate-200', text: 'text-slate-400' };
+    let score = 0;
+    if (pw.length >= 8) score += 1;
+    if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 1;
+    if (/[0-9]/.test(pw)) score += 1;
+    if (/[^A-Za-z0-9]/.test(pw)) score += 1;
+    if (score <= 1) return { score: 1, label: 'Weak', color: 'bg-[#DC2626]', text: 'text-[#DC2626]' };
+    if (score === 2) return { score: 2, label: 'Fair', color: 'bg-[#D97706]', text: 'text-[#D97706]' };
+    if (score === 3) return { score: 3, label: 'Good', color: 'bg-[#4F46E5]', text: 'text-[#4F46E5]' };
+    return { score: 4, label: 'Good (High Resilience)', color: 'bg-[#16A34A]', text: 'text-[#15803D]' };
+  }, [formData.password]);
 
   const handleChange = (e) => {
     setFormData((prev) => ({
@@ -151,6 +165,30 @@ const Register = () => {
             onChange={handleChange}
             placeholder="Create a strong password"
           />
+
+          {/* Password Strength Meter (Stitch Authentication) */}
+          <div className="space-y-1.5 pt-1">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-medium text-slate-500">Password Entropy</span>
+              <span className={`inline-flex items-center gap-1 font-semibold ${passwordStrength.text}`}>
+                {passwordStrength.score >= 3 && <ShieldCheck size={12} />}
+                {passwordStrength.label}
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[1, 2, 3, 4].map((level) => (
+                <span
+                  key={level}
+                  className={`h-1.5 rounded-full transition-colors ${
+                    passwordStrength.score >= level ? passwordStrength.color : 'bg-slate-200'
+                  }`}
+                />
+              ))}
+            </div>
+            <p className="text-[10px] text-slate-400">
+              At least 8 characters with numbers &amp; symbols
+            </p>
+          </div>
         </div>
 
         {/* Confirm password */}
@@ -169,14 +207,7 @@ const Register = () => {
 
         {/* Terms */}
         <p className="text-[11px] leading-5 text-slate-500">
-          By creating an account, you agree to our{' '}
-          <Link to="/terms" className="text-violet-600 hover:underline">
-            Terms of Service
-          </Link>{' '}
-          and{' '}
-          <Link to="/privacy" className="text-violet-600 hover:underline">
-            Privacy Policy
-          </Link>.
+          By creating an account, you agree to PingWatch&apos;s Terms of Service and Privacy Policy.
         </p>
 
         {/* Submit */}

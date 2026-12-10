@@ -14,6 +14,10 @@ All user-owned collections (`Monitor`, `Check`, `Incident`, `StatusPage`) store 
 | `googleId` | String | unique, sparse, indexed | Reserved for OAuth |
 | `refreshTokenHash` | String | default `null`, `select: false` | SHA-256 hash of active refresh token |
 | `role` | String | enum `['user', 'admin']`, default `'user'` | Authorization role |
+| `avatar` | String | default `null` | Base64 PNG/JPEG/WebP data URI (max ~220 KB) |
+| `timezone` | String | default `'America/New_York'`, max 80 chars | Display timezone preference |
+| `dateFormat` | String | enum `['YYYY-MM-DD', 'MM/DD/YYYY', 'DD/MM/YYYY']`, default `'YYYY-MM-DD'` | Date formatting preference |
+| `language` | String | enum `['en-US', 'de-DE', 'ja-JP', 'fr-FR']`, default `'en-US'` | Console locale preference |
 | `createdAt`, `updatedAt` | Date | `timestamps: true` | Auto-managed |
 
 **Indexes:**

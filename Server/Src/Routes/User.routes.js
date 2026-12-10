@@ -6,9 +6,15 @@ const {
   logout,
   me,
   refresh,
+  updateMe,
+  deleteMe,
 } = require("../Controller/User.Controller.js");
 const validate = require("../Middleware/validate.middleware.js");
-const { registerSchema, loginSchema } = require("../Validator/auth.Schema.js");
+const {
+  registerSchema,
+  loginSchema,
+  updateProfileSchema,
+} = require("../Validator/auth.Schema.js");
 const { authLimiter } = require("../Middleware/rateLimit.middleware.js");
 const {auth} = require("../Middleware/auth.middleware.js");
 
@@ -26,7 +32,9 @@ router.post("/log", authLimiter, validate(loginSchema), loginUser);
 router.post("/refresh", refresh);
 router.post("/logout", logout);
 
-// Protected endpoint
+// Protected endpoints
 router.get("/me", auth, me);
+router.put("/me", auth, validate(updateProfileSchema), updateMe);
+router.delete("/me", auth, deleteMe);
 
 module.exports = router;

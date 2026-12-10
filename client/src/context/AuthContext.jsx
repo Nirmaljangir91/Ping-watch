@@ -129,6 +129,24 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Update logged-in user's profile
+  const updateProfile = async (payload) => {
+    const response = await api.put("/me", payload);
+    const updatedUser = response.data?.data;
+    if (updatedUser) {
+      setUser((prev) => ({ ...prev, ...updatedUser }));
+    }
+    return updatedUser;
+  };
+
+  // Delete logged-in user's account and cascade-delete owned resources
+  const deleteAccount = async () => {
+    restoreSessionPromise = null;
+    await api.delete("/me");
+    clearAccessToken();
+    setUser(null);
+  };
+
   const value = {
     user,
     loading,
@@ -136,6 +154,8 @@ export const AuthProvider = ({ children }) => {
     register,
     login,
     logout,
+    updateProfile,
+    deleteAccount,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

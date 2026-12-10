@@ -47,6 +47,26 @@ const UserSchema = new mongoose.Schema(
       enum: ["user", "admin"],
       default: "user",
     },
+    avatar: {
+      type: String,
+      default: null,
+    },
+    timezone: {
+      type: String,
+      default: "America/New_York",
+      trim: true,
+      maxlength: 80,
+    },
+    dateFormat: {
+      type: String,
+      enum: ["YYYY-MM-DD", "MM/DD/YYYY", "DD/MM/YYYY"],
+      default: "YYYY-MM-DD",
+    },
+    language: {
+      type: String,
+      enum: ["en-US", "de-DE", "ja-JP", "fr-FR"],
+      default: "en-US",
+    },
   },
   { timestamps: true },
 );

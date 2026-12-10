@@ -323,302 +323,408 @@ export default function MonitorDetailPage() {
             </div>
           </section>
 
-          {/* 4 KPI Cards */}
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>24h Uptime</span>
-                <CheckCircle2 size={16} className="text-[#16A34A]" />
-              </div>
-              <p className="mt-2.5 text-3xl font-semibold text-slate-900 tabular-nums">
-                {formatUptime(stats.uptime24h)}
-              </p>
-              <p className="mt-1 text-xs text-slate-500 tabular-nums">
-                {stats.totalChecks24h || 0} checks in 24h
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>7d Uptime</span>
-                <Activity size={16} className="text-[#4F46E5]" />
-              </div>
-              <p className="mt-2.5 text-3xl font-semibold text-slate-900 tabular-nums">
-                {formatUptime(stats.uptime7d)}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">Rolling 7-day SLA</p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>30d Uptime</span>
-                <ShieldCheck size={16} className="text-[#16A34A]" />
-              </div>
-              <p className="mt-2.5 text-3xl font-semibold text-slate-900 tabular-nums">
-                {formatUptime(stats.uptime30d)}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {recentIncidents.length} incident
-                {recentIncidents.length === 1 ? "" : "s"} logged
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>Avg Latency</span>
-                <Zap size={16} className="text-[#D97706]" />
-              </div>
-              <p className="mt-2.5 text-3xl font-semibold text-slate-900 tabular-nums">
-                {stats.avgLatency24h != null ? `${stats.avgLatency24h} ms` : "—"}
-              </p>
-              <p className="mt-1 text-xs text-slate-500 tabular-nums">
-                {latencyMetrics.p95 != null
-                  ? `p95: ${latencyMetrics.p95}ms`
-                  : "Awaiting probes"}
-              </p>
-            </div>
-          </section>
-
-          {/* Response Time Telemetry Chart */}
-          <section className="rounded-xl border border-slate-200 bg-white p-6">
-            <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  Response Time Telemetry
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
-                  Avg: {latencyMetrics.avg != null ? `${latencyMetrics.avg}ms` : "—"}{" "}
-                  • Peak:{" "}
-                  {latencyMetrics.peak != null ? `${latencyMetrics.peak}ms` : "—"}{" "}
-                  • Min:{" "}
-                  {latencyMetrics.min != null ? `${latencyMetrics.min}ms` : "—"}
-                </p>
-              </div>
-
-              <div className="inline-flex rounded-lg border border-slate-200 bg-[#F8FAFC] p-0.5">
-                {WINDOW_TABS.map((tab) => (
-                  <button
-                    key={tab.hours}
-                    type="button"
-                    onClick={() => handleWindowChange(tab.hours)}
-                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                      windowHours === tab.hours
-                        ? "bg-white text-[#4F46E5] shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-5 h-64 w-full">
-              {chartLoading && chartData.length === 0 ? (
-                <div className="h-full animate-pulse rounded-lg bg-slate-50" />
-              ) : chartData.length === 0 ? (
-                <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-500">
-                  No check telemetry recorded in this time window yet. Click
-                  &ldquo;Check Now&rdquo; to run an immediate probe.
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={chartData}
-                    margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-                  >
-                    <defs>
-                      <linearGradient id="latencyGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.25} />
-                        <stop offset="95%" stopColor="#4F46E5" stopOpacity={0.0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="#E2E8F0"
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey="time"
-                      tick={{ fontSize: 11, fill: "#64748B" }}
-                      axisLine={false}
-                      tickLine={false}
-                      minTickGap={28}
-                    />
-                    <YAxis
-                      unit="ms"
-                      tick={{ fontSize: 11, fill: "#64748B" }}
-                      axisLine={false}
-                      tickLine={false}
-                      width={52}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: "10px",
-                        border: "1px solid #E2E8F0",
-                        fontSize: "12px",
-                      }}
-                      formatter={(value) => [`${value} ms`, "Response Time"]}
-                      labelFormatter={(_, payload) =>
-                        payload?.[0]?.payload?.fullTime || ""
-                      }
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="responseMs"
-                      stroke="#4F46E5"
-                      strokeWidth={2}
-                      fill="url(#latencyGrad)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </section>
-
-          {/* Availability Ribbon */}
-          <section className="rounded-xl border border-slate-200 bg-white p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  Recent Heartbeat Availability
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Last {Math.min(recentChecks.length, 48)} synthetic checks
-                </p>
-              </div>
-              <div className="flex items-center gap-4 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-[#16A34A]" />
-                  Operational
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-[#DC2626]" />
-                  Failed
-                </span>
-              </div>
-            </div>
-            <div className="mt-4">
-              <HeartbeatStrip
-                checks={[...recentChecks].reverse()}
-                slots={48}
-                isPaused={monitor.isPaused}
-              />
-            </div>
-          </section>
-
-          {/* Live Probing Checks + Recent Incidents */}
-          <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white xl:col-span-2">
-              <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-                <div>
-                  <h2 className="text-base font-semibold text-slate-900">
-                    Live Probing Checks
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Recent {recentChecks.length} checks • Auto-updating
+          {/* Stitch 2-Column Desktop Grid (8 Cols Telemetry + 4 Cols Config/Incidents) */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="space-y-6 lg:col-span-8">
+              {/* 4 KPI Cards */}
+              <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+                <div className="rounded-xl border border-slate-200 bg-white p-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                    <span>24h Uptime</span>
+                    <CheckCircle2 size={16} className="text-[#16A34A]" />
+                  </div>
+                  <p className="mt-2.5 text-2xl font-semibold text-slate-900 tabular-nums sm:text-3xl">
+                    {formatUptime(stats.uptime24h)}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 tabular-nums">
+                    {stats.totalChecks24h || 0} checks in 24h
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#15803D]">
-                  <Clock size={13} />
-                  15s sync
-                </span>
-              </div>
 
-              {recentChecks.length === 0 ? (
-                <div className="p-8 text-center text-sm text-slate-500">
-                  No probes recorded yet.
+                <div className="rounded-xl border border-slate-200 bg-white p-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                    <span>7d Uptime</span>
+                    <Activity size={16} className="text-[#4F46E5]" />
+                  </div>
+                  <p className="mt-2.5 text-2xl font-semibold text-slate-900 tabular-nums sm:text-3xl">
+                    {formatUptime(stats.uptime7d)}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">Rolling 7-day SLA</p>
                 </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                      <tr>
-                        <th className="px-4 py-3">Timestamp</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Latency</th>
-                        <th className="px-4 py-3">Notes</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {recentChecks.slice(0, 15).map((chk) => (
-                        <tr key={chk._id} className="hover:bg-[#EEF2FF]/30">
-                          <td className="px-4 py-2.5 text-xs text-slate-600 tabular-nums">
-                            {new Date(chk.checkedAt).toLocaleString()}
-                          </td>
-                          <td className="px-4 py-2.5">
-                            <span
-                              className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                                chk.ok
-                                  ? "bg-[#DCFCE7] text-[#15803D]"
-                                  : "bg-[#FEE2E2] text-[#B91C1C]"
-                              }`}
-                            >
-                              {chk.statusCode ? `${chk.statusCode}` : chk.ok ? "OK" : "ERR"}
-                            </span>
-                          </td>
-                          <td className="px-4 py-2.5 text-xs font-medium text-slate-800 tabular-nums">
-                            {chk.responseMs} ms
-                          </td>
-                          <td className="px-4 py-2.5 text-xs text-slate-500">
-                            {chk.error || "Healthy"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
 
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-              <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-                <h2 className="text-base font-semibold text-slate-900">
-                  Monitor Incidents
-                </h2>
-                <Link
-                  to="/incidents"
-                  className="text-xs font-semibold text-[#4F46E5] hover:underline"
-                >
-                  All Incidents
-                </Link>
-              </div>
-              {recentIncidents.length === 0 ? (
-                <div className="p-8 text-center text-sm text-slate-500">
-                  No incidents recorded for this monitor.
+                <div className="rounded-xl border border-slate-200 bg-white p-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                    <span>30d Uptime</span>
+                    <ShieldCheck size={16} className="text-[#16A34A]" />
+                  </div>
+                  <p className="mt-2.5 text-2xl font-semibold text-slate-900 tabular-nums sm:text-3xl">
+                    {formatUptime(stats.uptime30d)}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {recentIncidents.length} incident
+                    {recentIncidents.length === 1 ? "" : "s"} logged
+                  </p>
                 </div>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {recentIncidents.slice(0, 8).map((inc) => (
-                    <div key={inc._id} className="p-4">
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${
-                            inc.status === "resolved"
-                              ? "bg-[#DCFCE7] text-[#15803D]"
-                              : inc.status === "acknowledged"
-                                ? "bg-[#FEF3C7] text-[#B45309]"
-                                : "bg-[#FEE2E2] text-[#B91C1C]"
-                          }`}
-                        >
-                          {inc.status}
-                        </span>
-                        <span className="text-xs text-slate-500 tabular-nums">
-                          {formatDuration(inc.startedAt, inc.resolvedAt)}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-xs font-medium text-slate-800">
-                        {inc.reason || "Endpoint unreachable"}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
-                        Started {formatRelativeTime(inc.startedAt)}
-                      </p>
+
+                <div className="rounded-xl border border-slate-200 bg-white p-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                    <span>Avg Latency</span>
+                    <Zap size={16} className="text-[#D97706]" />
+                  </div>
+                  <p className="mt-2.5 text-2xl font-semibold text-slate-900 tabular-nums sm:text-3xl">
+                    {stats.avgLatency24h != null
+                      ? `${stats.avgLatency24h} ms`
+                      : "—"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 tabular-nums">
+                    {latencyMetrics.p95 != null
+                      ? `p95: ${latencyMetrics.p95}ms`
+                      : "Awaiting probes"}
+                  </p>
+                </div>
+              </section>
+
+              {/* Response Time Telemetry Chart */}
+              <section className="rounded-xl border border-slate-200 bg-white p-6">
+                <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900">
+                      Response Time Telemetry
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+                      Avg:{" "}
+                      {latencyMetrics.avg != null
+                        ? `${latencyMetrics.avg}ms`
+                        : "—"}{" "}
+                      • Peak:{" "}
+                      {latencyMetrics.peak != null
+                        ? `${latencyMetrics.peak}ms`
+                        : "—"}{" "}
+                      • Min:{" "}
+                      {latencyMetrics.min != null
+                        ? `${latencyMetrics.min}ms`
+                        : "—"}
+                    </p>
+                  </div>
+
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-[#F8FAFC] p-0.5">
+                    {WINDOW_TABS.map((tab) => (
+                      <button
+                        key={tab.hours}
+                        type="button"
+                        onClick={() => handleWindowChange(tab.hours)}
+                        className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                          windowHours === tab.hours
+                            ? "bg-white text-[#4F46E5] shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-5 h-64 w-full">
+                  {chartLoading && chartData.length === 0 ? (
+                    <div className="h-full animate-pulse rounded-lg bg-slate-50" />
+                  ) : chartData.length === 0 ? (
+                    <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-500">
+                      No check telemetry recorded in this time window yet. Click
+                      &ldquo;Check Now&rdquo; to run an immediate probe.
                     </div>
-                  ))}
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart
+                        data={chartData}
+                        margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                      >
+                        <defs>
+                          <linearGradient
+                            id="latencyGrad"
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                          >
+                            <stop
+                              offset="5%"
+                              stopColor="#4F46E5"
+                              stopOpacity={0.25}
+                            />
+                            <stop
+                              offset="95%"
+                              stopColor="#4F46E5"
+                              stopOpacity={0.0}
+                            />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          stroke="#E2E8F0"
+                          vertical={false}
+                        />
+                        <XAxis
+                          dataKey="time"
+                          tick={{ fontSize: 11, fill: "#64748B" }}
+                          axisLine={false}
+                          tickLine={false}
+                          minTickGap={28}
+                        />
+                        <YAxis
+                          unit="ms"
+                          tick={{ fontSize: 11, fill: "#64748B" }}
+                          axisLine={false}
+                          tickLine={false}
+                          width={52}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            borderRadius: "10px",
+                            border: "1px solid #E2E8F0",
+                            fontSize: "12px",
+                          }}
+                          formatter={(value) => [`${value} ms`, "Response Time"]}
+                          labelFormatter={(_, payload) =>
+                            payload?.[0]?.payload?.fullTime || ""
+                          }
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="responseMs"
+                          stroke="#4F46E5"
+                          strokeWidth={2}
+                          fill="url(#latencyGrad)"
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  )}
                 </div>
-              )}
+              </section>
+
+              {/* Availability Ribbon */}
+              <section className="rounded-xl border border-slate-200 bg-white p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900">
+                      Continuous Availability Visualizer
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Last {Math.min(recentChecks.length, 48)} synthetic checks
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-xs bg-[#16A34A]" />
+                      Operational
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-xs bg-[#DC2626]" />
+                      Failed
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <HeartbeatStrip
+                    checks={[...recentChecks].reverse()}
+                    slots={48}
+                    isPaused={monitor.isPaused}
+                  />
+                </div>
+              </section>
+
+              {/* Live Probing Checks */}
+              <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900">
+                      Live Probing Checks
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Recent {recentChecks.length} checks • Auto-updating
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#15803D]">
+                    <Clock size={13} />
+                    15s sync
+                  </span>
+                </div>
+
+                {recentChecks.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-slate-500">
+                    No probes recorded yet.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <tr>
+                          <th className="px-4 py-3">Timestamp</th>
+                          <th className="px-4 py-3">Status</th>
+                          <th className="px-4 py-3">Latency</th>
+                          <th className="px-4 py-3">Notes</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {recentChecks.slice(0, 15).map((chk) => (
+                          <tr key={chk._id} className="hover:bg-[#EEF2FF]/30">
+                            <td className="px-4 py-2.5 text-xs text-slate-600 tabular-nums">
+                              {new Date(chk.checkedAt).toLocaleString()}
+                            </td>
+                            <td className="px-4 py-2.5">
+                              <span
+                                className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                  chk.ok
+                                    ? "bg-[#DCFCE7] text-[#15803D]"
+                                    : "bg-[#FEE2E2] text-[#B91C1C]"
+                                }`}
+                              >
+                                {chk.statusCode
+                                  ? `${chk.statusCode}`
+                                  : chk.ok
+                                    ? "OK"
+                                    : "ERR"}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2.5 text-xs font-medium text-slate-800 tabular-nums">
+                              {chk.responseMs} ms
+                            </td>
+                            <td className="px-4 py-2.5 text-xs text-slate-500">
+                              {chk.error || "Healthy"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
             </div>
-          </section>
+
+            {/* RIGHT COLUMN (4 Cols): Monitor Config Summary + Recent Incidents */}
+            <div className="space-y-6 lg:col-span-4">
+              <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-6">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h2 className="text-base font-semibold text-slate-900">
+                    Probe Configuration
+                  </h2>
+                  <Link
+                    to={`/monitors/${id}/edit`}
+                    className="text-xs font-semibold text-[#4F46E5] hover:underline"
+                  >
+                    Edit
+                  </Link>
+                </div>
+
+                <dl className="space-y-3 text-xs">
+                  <div className="flex justify-between">
+                    <dt className="text-slate-500">Method</dt>
+                    <dd className="font-mono font-semibold text-slate-900">
+                      {monitor.method || "GET"}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-slate-500">Check Cadence</dt>
+                    <dd className="font-semibold text-slate-900">
+                      Every {formatInterval(monitor.intervalSec)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-slate-500">Request Timeout</dt>
+                    <dd className="font-semibold text-slate-900 tabular-nums">
+                      {Math.round((monitor.timeoutMs || 10000) / 1000)}s
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-slate-500">Expected Codes</dt>
+                    <dd className="font-mono font-semibold text-slate-900">
+                      {(monitor.expectedStatusCodes || [200]).join(", ")}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-slate-500">Flapping Threshold</dt>
+                    <dd className="font-semibold text-slate-900 tabular-nums">
+                      {monitor.failureThreshold || 2} failed checks
+                    </dd>
+                  </div>
+                  {monitor.keyword && (
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-500">Keyword</dt>
+                      <dd className="truncate font-mono text-slate-900">
+                        {monitor.keyword}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+
+                {(monitor.tags || []).length > 0 && (
+                  <div className="border-t border-slate-100 pt-3">
+                    <p className="text-[11px] font-medium text-slate-400">
+                      Tags
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {monitor.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-[#4F46E5]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                  <h2 className="text-base font-semibold text-slate-900">
+                    Monitor Incidents
+                  </h2>
+                  <Link
+                    to="/incidents"
+                    className="text-xs font-semibold text-[#4F46E5] hover:underline"
+                  >
+                    All Incidents
+                  </Link>
+                </div>
+                {recentIncidents.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-slate-500">
+                    No incidents recorded for this monitor.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {recentIncidents.slice(0, 8).map((inc) => (
+                      <div key={inc._id} className="p-4">
+                        <div className="flex items-center justify-between">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${
+                              inc.status === "resolved"
+                                ? "bg-[#DCFCE7] text-[#15803D]"
+                                : inc.status === "acknowledged"
+                                  ? "bg-[#FEF3C7] text-[#B45309]"
+                                  : "bg-[#FEE2E2] text-[#B91C1C]"
+                            }`}
+                          >
+                            {inc.status}
+                          </span>
+                          <span className="text-xs text-slate-500 tabular-nums">
+                            {formatDuration(inc.startedAt, inc.resolvedAt)}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs font-medium text-slate-800">
+                          {inc.reason || "Endpoint unreachable"}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-400">
+                          Started {formatRelativeTime(inc.startedAt)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          </div>
         </div>
       )}
 

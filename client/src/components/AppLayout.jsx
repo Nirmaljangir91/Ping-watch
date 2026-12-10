@@ -151,10 +151,23 @@ export default function AppLayout({
         {/* User footer */}
         <div className="p-3">
           <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-800/70 p-2.5 md:justify-center lg:justify-between">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#4F46E5] text-xs font-semibold text-white">
-                {initial}
-              </div>
+            <Link
+              to="/settings"
+              onClick={() => setDrawerOpen(false)}
+              className="flex min-w-0 items-center gap-2.5 hover:opacity-90"
+              title="Open Profile & Settings"
+            >
+              {user?.avatar ? (
+                <img
+                  src={user.avatar}
+                  alt={displayName}
+                  className="h-8 w-8 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#4F46E5] text-xs font-semibold text-white">
+                  {initial}
+                </div>
+              )}
               <div className="min-w-0 md:hidden lg:block">
                 <p className="truncate text-xs font-semibold text-white">
                   {displayName}
@@ -163,7 +176,7 @@ export default function AppLayout({
                   {user?.email || "Workspace"}
                 </p>
               </div>
-            </div>
+            </Link>
             <button
               type="button"
               onClick={handleLogout}
@@ -260,12 +273,21 @@ export default function AppLayout({
               New Monitor
             </Link>
 
-            <div
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#4F46E5] text-xs font-semibold text-white"
-              title={displayName}
+            <Link
+              to="/settings"
+              className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#4F46E5] text-xs font-semibold text-white hover:ring-2 hover:ring-indigo-300"
+              title={`${displayName} — Profile & Settings`}
             >
-              {initial}
-            </div>
+              {user?.avatar ? (
+                <img
+                  src={user.avatar}
+                  alt={displayName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                initial
+              )}
+            </Link>
           </div>
         </header>
 

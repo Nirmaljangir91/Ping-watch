@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "../pages/Login.page.jsx";
 import Register from "../pages/Register.page.jsx";
+import LandingPage from "../pages/Landing.page.jsx";
 import Dashboard from "../pages/Dashboard.jsx";
 import MonitorsPage from "../pages/Monitors.page.jsx";
 import MonitorFormPage from "../pages/MonitorForm.page.jsx";
@@ -29,12 +30,7 @@ const AppRoutes = () => {
 
   return (
     <Routes>
-      <Route
-        path="/"
-        element={
-          <Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />
-        }
-      />
+      <Route path="/" element={<LandingPage />} />
 
       <Route
         path="/login"
@@ -65,6 +61,7 @@ const AppRoutes = () => {
         <Route path="/status-pages/new" element={<StatusPageFormPage />} />
         <Route path="/status-pages/:id" element={<StatusPageFormPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/profile" element={<SettingsPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

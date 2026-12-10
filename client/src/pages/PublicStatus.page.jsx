@@ -1,5 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import {
   AlertTriangle,
   Bell,
@@ -23,6 +32,33 @@ export default function PublicStatusPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+
+  const latencySeries = useMemo(() => {
+    const monitors = data?.monitors || [];
+    const points = [];
+    for (const m of monitors) {
+      for (const chk of m.recentChecks || []) {
+        if (typeof chk.responseMs === "number") {
+          points.push({
+            ts: new Date(chk.checkedAt).getTime(),
+            time: new Date(chk.checkedAt).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+            responseMs: chk.responseMs,
+            service: m.name,
+          });
+        }
+      }
+    }
+    return points.sort((a, b) => a.ts - b.ts).slice(-40);
+  }, [data]);
+
+  const avgSystemLatency = useMemo(() => {
+    if (latencySeries.length === 0) return null;
+    const sum = latencySeries.reduce((acc, p) => acc + p.responseMs, 0);
+    return Math.round(sum / latencySeries.length);
+  }, [latencySeries]);
 
   useEffect(() => {
     let mounted = true;
@@ -246,6 +282,76 @@ export default function PublicStatusPage() {
                 </div>
               )}
             </section>
+
+            {/* System Response Time Telemetry (Stitch Public Status) */}
+            {latencySeries.length > 0 && (
+              <section className="rounded-xl border border-slate-200 bg-white p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Telemetry Benchmark
+                    </p>
+                    <h2 className="mt-0.5 text-base font-semibold text-slate-900">
+                      System Response Time
+                    </h2>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-2xl font-semibold text-slate-900 tabular-nums">
+                      {avgSystemLatency}
+                    </span>
+                    <span className="ml-1 text-xs text-slate-500">ms avg</span>
+                  </div>
+                </div>
+                <div className="mt-4 h-48 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={latencySeries}
+                      margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                    >
+                      <defs>
+                        <linearGradient id="pubLat" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.22} />
+                          <stop offset="95%" stopColor="#4F46E5" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                      <XAxis
+                        dataKey="time"
+                        tick={{ fontSize: 11, fill: "#64748B" }}
+                        axisLine={false}
+                        tickLine={false}
+                        minTickGap={30}
+                      />
+                      <YAxis
+                        unit="ms"
+                        tick={{ fontSize: 11, fill: "#64748B" }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={48}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: "10px",
+                          border: "1px solid #E2E8F0",
+                          fontSize: "12px",
+                        }}
+                        formatter={(val, _name, item) => [
+                          `${val} ms`,
+                          item?.payload?.service || "Latency",
+                        ]}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="responseMs"
+                        stroke="#4F46E5"
+                        strokeWidth={2}
+                        fill="url(#pubLat)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </section>
+            )}
 
             {/* Recent Incidents */}
             <section className="rounded-xl border border-slate-200 bg-white p-6">

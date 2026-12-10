@@ -262,6 +262,7 @@ exports.createMonitor = asyncHandler(async (req, res) => {
  * POST /api/monitors/test
  */
 exports.testMonitorUrl = asyncHandler(async (req, res) => {
+  await validateMonitorUrl(req.body.url);
   const result = await probeUrl(req.body);
 
   return res

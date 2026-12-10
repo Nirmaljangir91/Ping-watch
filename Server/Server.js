@@ -2,7 +2,9 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
-const cookieParser = require('cookie-parser');
+const cookieParser = require("cookie-parser");
+const helmet = require("helmet");
+const compression = require("compression");
 
 const Dbconfigration = require("./Src/Config/db.cofing");
 const notfoundMiddleware = require("./Src/Middleware/notFound.middleware");
@@ -17,6 +19,8 @@ const { startPingWorker } = require("./Src/Workers/ping.Worker");
 const app = express();
 
 // Middlewares
+app.use(helmet());
+app.use(compression());
 app.use(
   cors({
     origin: ["http://localhost:3000", "http://localhost:5173"],

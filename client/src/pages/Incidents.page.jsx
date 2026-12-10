@@ -86,6 +86,19 @@ export default function IncidentsPage() {
     [filtered]
   );
 
+  const mttrLabel = useMemo(() => {
+    const resolved = incidents.filter((i) => i.resolvedAt && i.startedAt);
+    if (resolved.length === 0) return "—";
+    const avgMs =
+      resolved.reduce(
+        (acc, i) =>
+          acc + (new Date(i.resolvedAt).getTime() - new Date(i.startedAt).getTime()),
+        0
+      ) / resolved.length;
+    const mins = Math.max(1, Math.round(avgMs / 60000));
+    return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
+  }, [incidents]);
+
   const handleAcknowledge = async (id) => {
     setBusyId(id);
     try {
@@ -237,7 +250,7 @@ export default function IncidentsPage() {
               return (
                 <div
                   key={inc._id}
-                  className="rounded-xl border border-red-200 bg-white p-5"
+                  className="space-y-4 rounded-xl border border-red-200 border-l-4 border-l-[#DC2626] bg-white p-5"
                 >
                   <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
                     <div className="space-y-1">
@@ -269,14 +282,6 @@ export default function IncidentsPage() {
                           </Link>
                         )}
                       </div>
-
-                      <p className="text-sm text-slate-600">
-                        Root cause:{" "}
-                        <span className="font-medium text-slate-900">
-                          {inc.reason || "Endpoint unreachable"}
-                        </span>{" "}
-                        • Detected {formatRelativeTime(inc.startedAt)}
-                      </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -299,6 +304,77 @@ export default function IncidentsPage() {
                         <CheckCircle2 size={14} />
                         Resolve Incident
                       </button>
+                    </div>
+                  </div>
+
+                  {/* Diagnostic Metrics Grid (Stitch Incidents) */}
+                  <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#F8FAFC] p-3.5 text-xs sm:grid-cols-3">
+                    <div>
+                      <p className="text-[11px] font-medium text-slate-400">
+                        Root Cause
+                      </p>
+                      <p className="mt-0.5 font-semibold text-slate-900">
+                        {inc.reason || "Endpoint unreachable"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-medium text-slate-400">
+                        Probing Node
+                      </p>
+                      <p className="mt-0.5 font-semibold text-slate-900">
+                        Primary PingWatch Worker
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-medium text-slate-400">
+                        Alert Dispatch
+                      </p>
+                      <p className="mt-0.5 font-semibold text-slate-900">
+                        {inc.alertSent ? "Email alert dispatched" : "Logged in console"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Live Incident Execution Chronology */}
+                  <div className="grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 text-xs sm:grid-cols-3">
+                    <div className="flex items-start gap-2">
+                      <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#DC2626]" />
+                      <div>
+                        <p className="font-semibold text-slate-800">
+                          1. Outage Detected
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {formatRelativeTime(inc.startedAt)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <span
+                        className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+                          inc.acknowledgedAt ? "bg-[#D97706]" : "bg-slate-300"
+                        }`}
+                      />
+                      <div>
+                        <p className="font-semibold text-slate-800">
+                          2. Acknowledged
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {inc.acknowledgedAt
+                            ? formatRelativeTime(inc.acknowledgedAt)
+                            : "Pending acknowledgement"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#4F46E5]" />
+                      <div>
+                        <p className="font-semibold text-slate-800">
+                          3. Current State
+                        </p>
+                        <p className="text-[11px] capitalize text-slate-500">
+                          {inc.status} — awaiting recovery or resolution
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -496,6 +572,30 @@ export default function IncidentsPage() {
               </div>
             </>
           )}
+        </section>
+
+        {/* Bottom Reliability Metrics Summary Card (Stitch Incidents) */}
+        <section className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-3">
+          <div>
+            <p className="text-xs text-slate-500">Incidents ({daysFilter}d)</p>
+            <p className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">
+              {summary.total || 0}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Resolution Rate</p>
+            <p className="mt-1 text-xl font-semibold text-[#16A34A] tabular-nums">
+              {summary.total
+                ? `${Math.round(((summary.resolved || 0) / summary.total) * 100)}%`
+                : "100%"}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Mean Time to Resolve (MTTR)</p>
+            <p className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">
+              {mttrLabel}
+            </p>
+          </div>
         </section>
       </div>
     </AppLayout>
